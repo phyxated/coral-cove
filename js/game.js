@@ -321,7 +321,7 @@
     if (E.dur) S.ev.a.push({ k, start: S.t, end: S.t + E.dur });
     if (k === 'algae') {
       const pool = S.tiles.map((t, i) => i).filter(i => S.tiles[i].t !== 'rock' && !S.tiles[i].al && !cov[i].filter);
-      for (let n = 0; n < 6 && pool.length; n++) { const i = pool.splice(Math.floor(Math.random() * pool.length), 1)[0]; S.tiles[i].al = 1; sync(i); }
+      for (let n = 0; n < 4 && pool.length; n++) { const i = pool.splice(Math.floor(Math.random() * pool.length), 1)[0]; S.tiles[i].al = 1; sync(i); }
     }
     if (k === 'stars') spawnStars(3 + Math.floor(Math.random() * 2));
     if (k === 'spawn') {
@@ -369,7 +369,7 @@
     // random events
     if (S.done >= 4 && S.done !== 7 && !S.next && !S.ev.q.length && S.t >= S.ev.next) {
       const d = S.done, pool = ['plankton', 'spawn'];
-      if (d >= 5) pool.push('algae', 'algae', 'parrot');
+      if (d >= 5) pool.push('algae', 'parrot');
       if (d >= 7) pool.push('stars', 'stars');
       if (d >= 8) pool.push('heat', 'runoff', 'heat');
       const k = pool[Math.floor(Math.random() * pool.length)];
@@ -381,11 +381,14 @@
     // starfish mission needs starfish to hunt
     if (S.done === 6 && !S.next && S.stars.length < 2 && S.t > S.mt) { spawnStars(3); S.mt = S.t + 18; }
     // algae creeps
+    // slow, capped spread so it stays a chore rather than a flood
     algaeT += dt;
-    if (algaeT > 12) {
+    if (algaeT > 20) {
       algaeT = 0;
+      let count = S.tiles.reduce((n, t) => n + t.al, 0);
       S.tiles.forEach((t, i) => {
-        if (!t.al || Math.random() > 0.18) return;
+        if (!t.al || count >= G.ALGAE_CAP || Math.random() > 0.1) return;
+        count++;
         const opts = [];
         nb(i, 1, j => { if (j !== i && !S.tiles[j].al && S.tiles[j].t !== 'rock' && !cov[j].filter) opts.push(j); });
         if (opts.length) { const j = opts[Math.floor(Math.random() * opts.length)]; S.tiles[j].al = 1; sync(j); }
@@ -431,19 +434,26 @@
   G.breakLeft = () => S.next ? Math.max(0, S.next - S.t) : 0;
   G.progress = () => { const m = CC.MISSIONS[S.done]; if (!m) return null; const [c, n] = m.goal(G); return { m, c: Math.min(c, n), n }; };
 
-  G.computeHealth = () => {
-    let pts = 0, al = 0;
+  G.ALGAE_CAP = 10;
+  // reef health and the pieces that make it up (shown to the player on request)
+  G.healthParts = () => {
+    let pts = 0, al = 0, bl = 0, weak = 0, n = 0;
     const sp = new Set();
     S.tiles.forEach(t => {
       if (t.al) al++;
       if (!t.c) return;
-      pts += [0.25, 0.55, 1][t.c.st] * (t.c.bl ? 0.4 : 1) * Math.max(0, t.c.hp) / 100;
+      n++;
+      if (t.c.bl) bl++;
+      if (t.c.hp < 50) weak++;
+      pts += [0.25, 0.55, 1][t.c.st] * (t.c.bl ? 0.6 : 1) * Math.max(0, t.c.hp) / 100;
       sp.add(t.c.k);
     });
-    const coverage = Math.min(1, pts / 22), div = sp.size / CC.CORALS.length;
-    G.health = Math.max(0, Math.min(100, Math.round(100 * (0.65 * coverage + 0.25 * div + 0.1 * (1 - S.poll)) - al * 0.8 - S.stars.length)));
-    return G.health;
+    const cover = Math.min(1, pts / 22), species = sp.size;
+    const algaePen = Math.min(10, Math.round(al * 0.6)), starPen = Math.min(8, S.stars.length);
+    const base = 100 * (0.65 * cover + 0.25 * species / CC.CORALS.length + 0.1 * (1 - S.poll));
+    return { cover, species, corals: n, algae: al, algaePen, stars: S.stars.length, starPen, bleached: bl, weak, murky: S.poll, health: Math.max(0, Math.min(100, Math.round(base - algaePen - starPen))) };
   };
+  G.computeHealth = () => { G.health = G.healthParts().health; return G.health; };
   G.stage = () => { let k = 0; CC.STAGES.forEach((s, i) => { if (G.health >= s[0]) k = i; }); return k; };
 
   // ---------- main tick ----------

@@ -4,6 +4,7 @@
   const $ = id => document.getElementById(id);
   const G = CC.G;
   let lastStage = -1;
+  let zapN = 0, zapT = 0;
   let ready = false, mode = null, sel = -1, tab = 'corals', sensorView = false, hover = null, thumbs = {}, hudT = 0, ovT = 0;
 
   const ICON = {
@@ -284,9 +285,12 @@
     $('stagename').textContent = CC.STAGES[st][1];
     $('r-health').dataset.stage = st;
     // celebrate reaching a new reef stage (the stage name is hidden on small phones)
-    if (lastStage >= 0 && st > lastStage) { toast(`<b>Reef stage: ${CC.STAGES[st][1]}!</b> Reef health reached ${CC.STAGES[st][0]}.`, 'win', 4500); SND.good(); }
+    // announce only a new best stage, not one regained after a dip
+    if (G.S.bs == null) G.S.bs = st;
+    if (st > G.S.bs) { G.S.bs = st; toast(`<b>Reef stage: ${CC.STAGES[st][1]}!</b> Reef health reached ${CC.STAGES[st][0]}.`, 'win', 4500); SND.good(); }
     lastStage = st;
-    $('r-health').title = `Reef health ${h} · ${CC.STAGES[st][1]}`;
+    watchHealth(h);
+    $('r-health').title = `Reef health ${h} · ${CC.STAGES[st][1]} · tap for details`;
     const sensed = G.hasSensor();
     $('r-water').hidden = !sensed;
     if (sensed) {
@@ -316,6 +320,35 @@
     if (sel >= 0) renderInspector();
   }
   const hideBtn = `<button class="mhide" data-act="mis-hide" aria-label="Hide missions" title="Hide (M)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>`;
+  // why is reef health what it is? used by the health pill and the drop warning
+  function healthReasons() {
+    const p = G.healthParts(), out = [];
+    if (p.algae) out.push([p.algaePen, `Algae on ${p.algae} tile${p.algae > 1 ? 's' : ''} (−${p.algaePen}). Tap algae to scrub it, or build a Filter garden.`]);
+    if (p.stars) out.push([p.starPen + 2, `${p.stars} starfish eating corals (−${p.starPen}). Tap them to pluck them off.`]);
+    if (p.bleached) out.push([p.bleached * 2, `${p.bleached} bleached coral${p.bleached > 1 ? 's' : ''} count for less until they recover. Chill pumps prevent this.`]);
+    if (p.weak) out.push([p.weak * 1.5, `${p.weak} weak coral${p.weak > 1 ? 's' : ''}. They heal slowly when conditions are calm.`]);
+    if (p.murky > 0.2) out.push([6, 'Murky runoff in the water.']);
+    out.sort((a, b) => b[0] - a[0]);
+    return { p, out };
+  }
+  function healthBreakdown() {
+    const { p, out } = healthReasons();
+    const lines = [`Coral cover ${Math.round(p.cover * 100)}%`, `${p.species} of ${CC.CORALS.length} species`].concat(out.slice(0, 2).map(x => x[1]));
+    toast(`<b>Reef health ${p.health}</b> ${lines.map(esc).join(' · ')}`, '', 7000);
+  }
+  let hHist = [], hWarnT = -1e9;
+  function watchHealth(h) {
+    const t = G.S.t;
+    hHist.push([t, h]);
+    while (hHist.length && hHist[0][0] < t - 12) hHist.shift();
+    if (hHist.length < 2 || t < hHist[0][0]) { if (t < hHist[0][0]) hHist = [[t, h]]; return; }
+    const drop = Math.max(...hHist.map(x => x[1])) - h;
+    if (drop >= 8 && t - hWarnT > 45) {
+      hWarnT = t;
+      const { out } = healthReasons();
+      toast(`<b>Reef health is dropping</b> ${esc(out.length ? out[0][1] : 'Check on your corals.')}`, 'bad', 6000);
+    }
+  }
   function renderMission() {
     const S = G.S, pr = G.progress(), el = $('mission');
     let h;
@@ -394,7 +427,7 @@
       case 'build': case 'upgrade': SND.build(); W.burst(...at(d.i, 0.3), '#7df9ff', 24, 1.6, 1.6); if (e === 'build') floater('Built!', W.tilePoint(d.i, 1.1), 'gain'); if (e === 'upgrade') toast(`${esc(G.SY[d.k].name)} upgraded to level ${d.lv}`, 'good', 2200); break;
       case 'removed': SND.coin(); if (d.v) floater(`+${d.v} ${ICON.shell}`, W.tilePoint(d.i, 0.5), 'gain'); closeInspector(); break;
       case 'star': SND.coin(); floater(`+${d.v} ${ICON.shell}`, W.toScreen(d.x, 0.8, d.z), 'gain'); break;
-      case 'zap': SND.zap(); W.zap(d.i, d.x, d.z); break;
+      case 'zap': SND.zap(); W.zap(d.i, d.x, d.z); floater(`+3 ${ICON.shell}`, W.toScreen(d.x, 0.9, d.z), 'gain'); zapN++; zapT = S.t; break;
       case 'mature': if (S.t - dingT > 0.6) { dingT = S.t; SND.ding(); } W.burst(...at(d.i, 0.7), '#fff6a0', 10, 0.8, 1); break;
       case 'bleach': W.burst(...at(d.i, 0.6), '#ffffff', 10, 0.6, 0.8); break;
       case 'lost': SND.bad(); toast(`A ${esc(G.CO[d.k].name.toLowerCase())} died and crumbled to rubble.`, 'bad'); break;
@@ -507,6 +540,8 @@
     $('sv').addEventListener('click', () => { sensorView = !sensorView; refreshOverlay(); updateHUD(); });
     $('traytog').addEventListener('click', () => { G.S.trayMin = G.S.trayMin ? 0 : 1; applyTray(); });
     $('btn-help').addEventListener('click', () => showModal('help'));
+    $('r-health').addEventListener('click', () => { unlockAudio(); healthBreakdown(); });
+    $('r-health').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); healthBreakdown(); } });
     $('btn-code').addEventListener('click', () => showModal('code'));
     $('btn-sound').addEventListener('click', () => { G.S.sound = G.S.sound ? 0 : 1; $('btn-sound').setAttribute('aria-pressed', !!G.S.sound); unlockAudio(); SND.ding(); });
     $('btn-sound').setAttribute('aria-pressed', !!G.S.sound);
@@ -539,6 +574,8 @@
   };
   UI.update = dt => {
     hudT += dt; ovT += dt;
+    // summarise a swarm the guard bots cleared, once things go quiet
+    if (zapN && G.S.t - zapT > 2.5) { toast(`<b>Star guard bots</b> zapped ${zapN} crown-of-thorns starfish (+${zapN * 3} shells).`, 'good', 4500); zapN = 0; }
     if (hudT > 0.25) { hudT = 0; updateHUD(); }
     if (ovT > 0.6) { ovT = 0; if (sensorView || sel >= 0) refreshOverlay(); }
   };
