@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coral Cove</title>
+<meta name="claude:search" content="Coral Cove is a whimsical 3D reef-farming game played in the browser. You plant different coral species on a sandy seabed, harvest grown corals for shells, and build gadgets like solar buoys, reef sensors, chill pumps and starfish-zapping robots while fish, turtles and mantas return as the reef heals. It plays like a cozy farming sim with missions to restore the reef, and progress can be kept with retro-style password save codes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="stage"></div>
+
+<div id="loading"><div class="blob"></div><p>Filling the ocean…</p></div>
+
+<header id="hud">
+  <div class="pill" id="r-shells" title="Shells: spend them on corals and gadgets"><span class="ic" id="hud-shell"></span><b id="shells">0</b></div>
+  <div class="pill" id="r-power" title="Power used / power made" hidden><span class="ic" id="hud-bolt"></span><b id="power">0/0</b></div>
+  <div class="pill health" id="r-health" title="Reef health">
+    <span class="lbl">Reef health</span>
+    <div class="hb"><i id="hbar"></i></div>
+    <b id="health">0</b><em id="stagename">Barren</em>
+  </div>
+  <div class="pill water" id="r-water" title="Sensor readings" hidden>
+    <span id="r-temp"><span class="ic" id="hud-temp"></span><b id="temp">27°C</b></span>
+    <span id="r-clar"><span class="ic" id="hud-drop"></span><b id="clarity">100%</b></span>
+  </div>
+  <div class="hbtns">
+    <button id="btn-mission" class="round" aria-label="Show mission">!</button>
+    <button id="btn-sound" class="round" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button>
+    <button id="btn-code" class="round" aria-label="Save code" title="Save code"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" fill="currentColor"/><rect x="7" y="3" width="8" height="5" rx="1" fill="#fffdf6"/><rect x="6.5" y="12" width="9" height="7" rx="1" fill="#fffdf6"/></svg></button>
+    <button id="btn-help" class="round" aria-label="How to play">?</button>
+  </div>
+</header>
+
+<aside id="mission" aria-live="polite"></aside>
+<div id="toasts" aria-live="polite"></div>
+<div id="floats"></div>
+<div id="tip" hidden></div>
+
+<section id="insp" hidden></section>
+
+<div id="dock">
+  <div id="banner" aria-live="polite"></div>
+  <div id="info" hidden></div>
+  <nav id="tray">
+    <div class="trow">
+      <div id="tabs" role="tablist">
+        <button data-tab="corals" role="tab">Corals</button>
+        <button data-tab="gadgets" role="tab">Gadgets</button>
+        <button data-tab="tools" role="tab">Tools</button>
+      </div>
+      <button id="sv" aria-pressed="false" hidden title="Shortcut: V">Sensor view</button>
+    </div>
+    <div id="cards"></div>
+  </nav>
+</div>
+
+<div id="modal" hidden><div class="box"></div></div>
+<div id="err" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="js/data.js"></script>
+<script src="js/models.js"></script>
+<script src="js/world.js"></script>
+<script src="js/life.js"></script>
+<script src="js/game.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
