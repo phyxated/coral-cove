@@ -29,7 +29,7 @@ CC.SYSTEMS = [
 
 // goal() returns [current, needed]. start = special setup when the mission begins.
 CC.MISSIONS = [
-  { title: 'First sprouts', text: 'Pick Brain coral in the tray below, then click sandy tiles to plant 3 corals.', goal: G => [G.S.stats.planted, 3], reward: 40 },
+  { title: 'First sprouts', text: 'Pick Brain coral in the build menu at the bottom, then click sandy tiles to plant 3 corals.', goal: G => [G.S.stats.planted, 3], reward: 40 },
   { title: 'Frag harvest', text: 'A fully grown coral sparkles. Click it to snip a frag and earn shells. It regrows by itself. Harvest 2.', goal: G => [G.S.stats.harvested, 2], reward: 50 },
   { title: 'Tidy the seabed', text: 'Grey rubble blocks planting. Open Tools, pick Clear rubble and clear 2 patches.', goal: G => [G.S.stats.cleared, 2], reward: 40 },
   { title: 'Power up', text: 'Gadgets need power. Build a Solar buoy from the Gadgets tab.', goal: G => [G.countSys('solar'), 1], reward: 50 },

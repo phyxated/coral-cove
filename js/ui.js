@@ -108,6 +108,17 @@
     } else h = `<b>Clear rubble</b><p>Sweep away broken coral rubble so new corals can settle. Costs 8 shells per tile.</p>`;
     el.innerHTML = h + `<button class="x" data-act="cancel" aria-label="Stop placing">Done</button>`;
   }
+  // collapse the bottom build tray down to a single button
+  function applyTray() {
+    const min = !!G.S.trayMin;
+    $('dock').classList.toggle('min', min);
+    $('traytog').setAttribute('aria-expanded', !min);
+    $('traytog').querySelector('.tl').textContent = min ? 'Build menu' : 'Hide';
+    $('traytog').setAttribute('aria-label', min ? 'Show build menu' : 'Hide build menu');
+    if (min && mode) setMode(null);
+    hudT = 1;
+  }
+  UI.applyTray = applyTray;
   function setMode(m) {
     mode = m;
     if (m) closeInspector();
@@ -288,6 +299,9 @@
     afford();
     const hb = Math.round($('hud').getBoundingClientRect().bottom + 10) + 'px';
     if (document.body.style.getPropertyValue('--hud-b') !== hb) document.body.style.setProperty('--hud-b', hb);
+    const mob = matchMedia('(max-width: 860px)').matches;
+    const tt = mob && !G.S.misMin ? Math.round($('mission').getBoundingClientRect().bottom + 10) + 'px' : hb;
+    if (document.body.style.getPropertyValue('--toast-t') !== tt) document.body.style.setProperty('--toast-t', tt);
     const db = Math.round(innerHeight - $('dock').getBoundingClientRect().top + 10) + 'px';
     if (document.body.style.getPropertyValue('--dock-h') !== db) document.body.style.setProperty('--dock-h', db);
     if (sel >= 0) renderInspector();
@@ -295,10 +309,36 @@
   function renderMission() {
     const S = G.S, pr = G.progress(), el = $('mission');
     let h;
-    if (!pr) h = `<div class="mh"><span>All ${CC.MISSIONS.length} missions done</span></div><h2>Reef restored!</h2><p>You brought this reef back to life. Keep growing, harvesting and decorating your paradise.</p><div class="stats"><span>${S.stats.planted} planted</span><span>${S.stats.harvested} frags</span><span>${S.stats.starfish} starfish</span></div>`;
-    else h = `<div class="mh"><span>Mission ${S.done + 1} of ${CC.MISSIONS.length}</span><span class="rw">${ICON.shell}${pr.m.reward}</span></div><h2>${esc(pr.m.title)}</h2><p>${esc(pr.m.text)}</p>${bar(pr.c / pr.n * 100, 'grow')}<small class="pc">${Math.floor(pr.c)} / ${pr.n}</small>`;
+    if (!pr) h = `<div class="mh"><span>All ${CC.MISSIONS.length} missions done</span><span class="more" aria-hidden="true"></span><button class="mhide" data-act="mis-hide" aria-label="Hide missions" title="Hide (M)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button></div><h2>Reef restored!</h2><p>You brought this reef back to life. Keep growing, harvesting and decorating your paradise.</p><div class="stats"><span>${S.stats.planted} planted</span><span>${S.stats.harvested} frags</span><span>${S.stats.starfish} starfish</span></div>`;
+    else h = `<div class="mh"><span>Mission ${S.done + 1} of ${CC.MISSIONS.length}<span class="cnt"> · ${Math.floor(pr.c)}/${pr.n}</span></span><span class="rw">${ICON.shell}${pr.m.reward}</span><span class="more" aria-hidden="true"></span><button class="mhide" data-act="mis-hide" aria-label="Hide missions" title="Hide (M)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button></div><h2>${esc(pr.m.title)}</h2><p>${esc(pr.m.text)}</p>${bar(pr.c / pr.n * 100, 'grow')}<small class="pc">${Math.floor(pr.c)} / ${pr.n}</small>`;
     h += `<div class="ladder" aria-label="Missions">${CC.MISSIONS.map((m, k) => `<i class="${k < S.done ? 'done' : k === S.done ? 'cur' : ''}" title="${esc(m.title)}"></i>`).join('')}</div>`;
     if (el.dataset.h !== h) { el.innerHTML = h; el.dataset.h = h; }
+    el.setAttribute('aria-expanded', el.classList.contains('open'));
+  }
+  // light up the mission card; on phones also unfold it for a few seconds
+  let foldT = 0;
+  // mission card can be hidden completely; a flag button with a badge stands in for it
+  function applyMis() {
+    const min = !!G.S.misMin, left = CC.MISSIONS.length - G.S.done;
+    document.body.classList.toggle('mis-min', min);
+    $('mission').hidden = min;
+    $('misbtn').hidden = !min;
+    $('misbadge').textContent = left > 0 ? G.S.done + 1 : '';
+    $('misbadge').hidden = left <= 0;
+    $('misbtn').setAttribute('aria-label', left > 0 ? `Show missions (mission ${G.S.done + 1} of ${CC.MISSIONS.length})` : 'Show missions (all done)');
+    if (!min) $('misbtn').classList.remove('new');
+    hudT = 1;
+  }
+  function setMis(min) { G.S.misMin = min ? 1 : 0; applyMis(); if (!min) { renderMission(); flashMission(true); } }
+  function flashMission(unfold) {
+    const el = $('mission');
+    if (G.S.misMin) { const b = $('misbtn'); b.classList.remove('new'); void b.offsetWidth; b.classList.add('new'); applyMis(); return; }
+    el.classList.remove('new'); void el.offsetWidth; el.classList.add('new');
+    if (unfold && matchMedia('(max-width: 860px)').matches) {
+      el.classList.add('open'); clearTimeout(foldT);
+      foldT = setTimeout(() => { el.classList.remove('open'); renderMission(); }, 8000);
+    }
+    renderMission();
   }
 
   // ---------- toasts & floaters ----------
@@ -353,7 +393,8 @@
         W.burst(0, 3, 0, '#ffe066', 60, 4, 2);
         W.burst(0, 3, 0, '#ff8fc7', 40, 4, 2);
         $('mission').classList.remove('pop'); void $('mission').offsetWidth; $('mission').classList.add('pop');
-        renderTray();
+        if (!last) setTimeout(() => flashMission(true), 700);
+        renderTray(); applyMis();
         if (last) setTimeout(() => showModal('final'), 900);
         break;
       }
@@ -376,8 +417,8 @@
         <div class="acts"><button class="go" data-act="loadcode">Load reef</button><button class="ghost" data-act="modal-close">Close</button></div>`;
     } else if (kind === 'final') h = `<h1>Reef paradise!</h1><p>Turtles, mantas and clouds of fish have come home to the reef you grew. Thank you, reef keeper.</p><button class="go big" data-act="modal-close">Keep playing</button>`;
     else h = `<h1>Coral Cove</h1><p class="lead">This patch of reef has gone quiet. Plant corals, tend them with gadgets and bring the fish back.</p>
-      <ol class="how"><li><b>Plant</b> corals from the tray onto sandy tiles.</li><li><b>Harvest</b> sparkling, fully grown corals for shells. They regrow.</li><li><b>Build</b> gadgets: solar power, sensors, pumps and starfish-zapping bots.</li><li><b>Watch out</b> for heat waves, algae and hungry starfish.</li></ol>
-      <p class="keys">Drag to look around · right-drag or two fingers to pan · scroll or pinch to zoom · Esc to stop placing</p>
+      <ol class="how"><li><b>Plant</b> corals from the tray onto sandy tiles.</li><li><b>Harvest</b> sparkling, fully grown corals for shells. They regrow.</li><li><b>Build</b> gadgets: solar power, sensors, pumps and starfish-zapping bots.</li><li><b>Watch out</b> for heat waves, algae and hungry starfish.</li><li><b>Follow ${CC.MISSIONS.length} missions</b> in the mission card. They teach you the ropes, pay shells and unlock new corals and gadgets as the reef goes from Barren to Paradise.</li></ol>
+      <p class="keys">Drag to look around · right-drag or two fingers to pan · scroll or pinch to zoom · Esc to stop placing · B hides the build menu · M hides missions</p>
       <button class="go big" data-act="modal-close">${G.S.welcomed ? 'Back to the reef' : 'Dive in'}</button>
       <button class="ghost" data-act="code">${G.S.welcomed ? 'Save code' : 'I have a save code'}</button>
       ${G.S.welcomed ? '<button class="ghost danger" data-act="reset">Start a new reef</button>' : ''}`;
@@ -400,6 +441,7 @@
     if (a === 'upgrade') G.upgrade(sel);
     if (a === 'remove') { G.remove(sel); return; }
     if (a === 'code') { showModal('code'); return; }
+    if (a === 'mis-hide') { setMis(true); return; }
     if (a === 'copy') {
       const code = $('codebox').textContent;
       const done = () => { $('copied').hidden = false; };
@@ -410,14 +452,14 @@
       const err = G.applyCode($('codein').value);
       if (err) { $('codemsg').textContent = err; $('codemsg').hidden = false; SND.no(); return; }
       setMode(null); closeInspector();
-      CC.W.rebuild(); renderTray(); updateHUD();
+      CC.W.rebuild(); renderTray(); applyTray(); applyMis(); updateHUD();
       $('btn-sound').setAttribute('aria-pressed', !!G.S.sound);
       $('modal').hidden = true;
       SND.mission();
       toast('<b>Reef restored from code!</b> Welcome back, reef keeper.', 'win', 4000);
       return;
     }
-    if (a === 'modal-close') { $('modal').hidden = true; S.welcomed = 1; G.save(); return; }
+    if (a === 'modal-close') { const first = !S.welcomed; $('modal').hidden = true; S.welcomed = 1; G.save(); if (first) flashMission(true); return; }
     if (a === 'reset') {
       if (Date.now() - resetArm > 3000) { resetArm = Date.now(); btn.textContent = 'Tap again to erase this reef'; return; }
       G.reset(); location.reload(); return;
@@ -440,14 +482,22 @@
       if (tb) { tab = tb.dataset.tab; renderTray(); }
     });
     $('sv').addEventListener('click', () => { sensorView = !sensorView; refreshOverlay(); updateHUD(); });
+    $('traytog').addEventListener('click', () => { G.S.trayMin = G.S.trayMin ? 0 : 1; applyTray(); });
     $('btn-help').addEventListener('click', () => showModal('help'));
     $('btn-code').addEventListener('click', () => showModal('code'));
     $('btn-sound').addEventListener('click', () => { G.S.sound = G.S.sound ? 0 : 1; $('btn-sound').setAttribute('aria-pressed', !!G.S.sound); unlockAudio(); SND.ding(); });
     $('btn-sound').setAttribute('aria-pressed', !!G.S.sound);
-    $('btn-mission').addEventListener('click', () => $('mission').classList.toggle('open'));
+    const toggleMission = e => {
+      if (e && e.target && e.target.closest && e.target.closest('[data-act]')) return;
+      clearTimeout(foldT); $('mission').classList.toggle('open'); $('mission').classList.remove('new'); renderMission(); hudT = 1; };
+    $('mission').addEventListener('click', toggleMission);
+    $('misbtn').addEventListener('click', () => setMis(false));
+    $('mission').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleMission(); } });
     window.addEventListener('keydown', e => {
       if (e.target.closest && e.target.closest('input,textarea')) return;
       if (e.key === 'Escape') { if (!$('modal').hidden) $('modal').hidden = true; else if (mode) setMode(null); else closeInspector(); }
+      if (e.key.toLowerCase() === 'm') setMis(!G.S.misMin);
+      if (e.key.toLowerCase() === 'b') { G.S.trayMin = G.S.trayMin ? 0 : 1; applyTray(); }
       if (e.key.toLowerCase() === 'v' && G.countSys('sensor')) { sensorView = !sensorView; refreshOverlay(); updateHUD(); }
     });
     window.addEventListener('pagehide', () => G.save());
@@ -458,7 +508,7 @@
     ready = true;
     makeThumbs();
     $('hud-shell').innerHTML = ICON.shell; $('hud-bolt').innerHTML = ICON.bolt; $('hud-temp').innerHTML = ICON.temp; $('hud-drop').innerHTML = ICON.drop;
-    renderTray(); bind();
+    renderTray(); bind(); applyTray(); applyMis();
     CC.W.onHover = onHover; CC.W.onTap = onTap; CC.W.onCancel = () => { setMode(null); closeInspector(); };
     updateHUD();
     if (!G.S.welcomed) showModal('welcome');
