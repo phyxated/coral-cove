@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=6">
+<link rel="stylesheet" href="css/style.css?v=11">
 </head>
 <body>
 <div id="stage"></div>
@@ -28,21 +28,21 @@
     <span id="r-clar"><span class="ic" id="hud-drop"></span><b id="clarity">100%</b></span>
   </div>
   <div class="hbtns">
+    <button id="misbtn" class="round" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M6 4h11l-2.5 4L17 12H6z" fill="#ff6b6b" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span class="badge" id="misbadge"></span></button>
     <button id="btn-sound" class="round" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button>
     <button id="btn-code" class="round" aria-label="Save code" title="Save code"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" fill="currentColor"/><rect x="7" y="3" width="8" height="5" rx="1" fill="#fffdf6"/><rect x="6.5" y="12" width="9" height="7" rx="1" fill="#fffdf6"/></svg></button>
     <button id="btn-help" class="round" aria-label="How to play">?</button>
   </div>
 </header>
 
-<button id="misbtn" class="round" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M6 4h11l-2.5 4L17 12H6z" fill="#ff6b6b" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span class="badge" id="misbadge"></span></button>
 <aside id="mission" role="button" tabindex="0" aria-label="Current mission" aria-expanded="false"></aside>
-<div id="toasts" aria-live="polite"></div>
 <div id="floats"></div>
 <div id="tip" hidden></div>
 
 <section id="insp" hidden></section>
 
 <div id="dock">
+  <div id="toasts" aria-live="polite"></div>
   <div id="banner" aria-live="polite"></div>
   <div id="info" hidden></div>
   <nav id="tray">
@@ -53,7 +53,7 @@
         <button data-tab="tools" role="tab">Tools</button>
       </div>
       <span class="sp"></span>
-      <button id="sv" aria-pressed="false" hidden title="Shortcut: V">Sensor view</button>
+      <button id="sv" aria-pressed="false" aria-label="Sensor view" hidden title="Sensor view (V)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 12l6-6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg><span class="svl">Sensor view</span></button>
       <button id="traytog" aria-expanded="true" aria-controls="cards" title="Shortcut: B"><span class="tl">Hide</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </div>
     <div id="cards"></div>
@@ -64,12 +64,12 @@
 <div id="err" hidden></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="js/data.js?v=6"></script>
-<script src="js/models.js?v=6"></script>
-<script src="js/world.js?v=6"></script>
-<script src="js/life.js?v=6"></script>
-<script src="js/game.js?v=6"></script>
-<script src="js/ui.js?v=6"></script>
-<script src="js/main.js?v=6"></script>
+<script src="js/data.js?v=11"></script>
+<script src="js/models.js?v=11"></script>
+<script src="js/world.js?v=11"></script>
+<script src="js/life.js?v=11"></script>
+<script src="js/game.js?v=11"></script>
+<script src="js/ui.js?v=11"></script>
+<script src="js/main.js?v=11"></script>
 </body>
 </html>

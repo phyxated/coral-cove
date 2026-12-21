@@ -13,7 +13,7 @@
     document.getElementById('loading').remove();
     let last = performance.now();
     const frame = now => {
-      const dt = Math.min(0.1, (now - last) / 1000);
+      const dt = Math.max(0, Math.min(0.1, (now - last) / 1000));
       last = now;
       CC.G.tick(dt);
       CC.W.update(dt, now / 1000);

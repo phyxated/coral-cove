@@ -367,7 +367,7 @@
       if (S.t >= q.at) { S.ev.q.splice(n, 1); fire(q.k); }
     }
     // random events
-    if (S.done >= 4 && S.done !== 7 && !S.ev.q.length && S.t >= S.ev.next) {
+    if (S.done >= 4 && S.done !== 7 && !S.next && !S.ev.q.length && S.t >= S.ev.next) {
       const d = S.done, pool = ['plankton', 'spawn'];
       if (d >= 5) pool.push('algae', 'algae', 'parrot');
       if (d >= 7) pool.push('stars', 'stars');
@@ -377,9 +377,9 @@
       S.ev.next = S.t + 30 + rand(40, 75);
     }
     // heat-wave mission always has a wave on the way
-    if (S.done === 7 && !S.ev.q.length && !G.active('heat') && !(S.hm && S.hm.ok)) { S.hm = S.hm || { ok: 0 }; queueEvent('heat', S.t + 35, true); }
+    if (S.done === 7 && !S.next && !S.ev.q.length && !G.active('heat') && !(S.hm && S.hm.ok)) { S.hm = S.hm || { ok: 0 }; queueEvent('heat', S.t + 35, true); }
     // starfish mission needs starfish to hunt
-    if (S.done === 6 && S.stars.length < 2 && S.t > S.mt) { spawnStars(3); S.mt = S.t + 18; }
+    if (S.done === 6 && !S.next && S.stars.length < 2 && S.t > S.mt) { spawnStars(3); S.mt = S.t + 18; }
     // algae creeps
     algaeT += dt;
     if (algaeT > 12) {
@@ -416,7 +416,7 @@
   }
   function checkMission() {
     const m = CC.MISSIONS[S.done];
-    if (!m) return;
+    if (!m || S.next) return;
     const [cur, need] = m.goal(G);
     if (cur < need) return;
     S.shells += m.reward;
@@ -424,8 +424,11 @@
     S.done++;
     const unlocks = CC.CORALS.filter(c => c.unlock === S.done).map(c => c.name).concat(CC.SYSTEMS.filter(s => s.unlock === S.done).map(s => s.name));
     emit('mission', { idx, m, unlocks });
-    startMission();
+    // give players a breather before the next mission begins
+    if (S.done < CC.MISSIONS.length) { S.next = S.t + G.BREAK; S.lu = unlocks; }
   }
+  G.BREAK = 30;
+  G.breakLeft = () => S.next ? Math.max(0, S.next - S.t) : 0;
   G.progress = () => { const m = CC.MISSIONS[S.done]; if (!m) return null; const [c, n] = m.goal(G); return { m, c: Math.min(c, n), n }; };
 
   G.computeHealth = () => {
@@ -448,6 +451,7 @@
     S.t += dt;
     const off = S._off;
     if (!off) { stepEvents(dt); stepStars(dt); }
+    if (S.next && S.t >= S.next) { S.next = 0; S.lu = null; startMission(); emit('missionStart', { m: CC.MISSIONS[S.done] }); }
     const hot = S.temp > 29.5;
     S.tiles.forEach((t, i) => {
       const c = t.c;

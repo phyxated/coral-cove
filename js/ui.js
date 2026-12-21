@@ -3,6 +3,7 @@
   const UI = CC.UI = {};
   const $ = id => document.getElementById(id);
   const G = CC.G;
+  let lastStage = -1;
   let ready = false, mode = null, sel = -1, tab = 'corals', sensorView = false, hover = null, thumbs = {}, hudT = 0, ovT = 0;
 
   const ICON = {
@@ -81,6 +82,10 @@
     const S = G.S;
     $('cards').innerHTML = items().map(it => {
       const locked = S.done < it.unlock, on = mode && mode.t === it.t && mode.k === it.k;
+      if (on) return `<div class="card on wide" role="group" aria-label="${esc(it.name)}" data-t="${it.t}" data-k="${it.k}" data-cost="${it.cost}">
+        <div class="wh"><span class="thumb">${thumbs[it.k] ? `<img src="${thumbs[it.k]}" alt="">` : ''}</span><span class="wt"><span class="nm">${esc(it.name)}</span><span class="cost">${ICON.shell}${it.cost}${it.t === 'clear' ? ' per tile' : ''}</span></span><button class="x" data-act="cancel">Done</button></div>
+        ${explain(it)}
+      </div>`;
       return `<button class="card${on ? ' on' : ''}${locked ? ' locked' : ''}" data-t="${it.t}" data-k="${it.k}" data-cost="${it.cost}" ${locked ? 'aria-disabled="true"' : ''}>
         <span class="thumb">${thumbs[it.k] ? `<img src="${thumbs[it.k]}" alt="">` : ''}${locked ? `<span class="lk">${ICON.lock}</span>` : ''}</span>
         <span class="nm">${esc(it.name)}</span>
@@ -89,25 +94,25 @@
       </button>`;
     }).join('');
     afford();
+    const w = $('cards').querySelector('.wide');
+    if (w) { const c = $('cards'), l = w.offsetLeft - c.offsetLeft; if (l < c.scrollLeft || l + w.offsetWidth > c.scrollLeft + c.clientWidth) c.scrollLeft = Math.max(0, l - 8); }
   }
   function afford() {
     document.querySelectorAll('#cards .card').forEach(c => c.classList.toggle('poor', G.S.shells < +c.dataset.cost));
   }
-  function info() {
-    const el = $('info');
-    if (!mode) { el.hidden = true; return; }
-    el.hidden = false;
-    let h = '';
-    if (mode.t === 'coral') {
-      const c = G.CO[mode.k];
-      h = `<b>${esc(c.name)}</b><p>${esc(c.blurb)}</p><div class="chips"><span>${zoneShort(c.zone)}</span><span>Grows in ~${fmt(c.time * 2)}</span><span>Harvest ${ICON.shell}${c.value}</span><span>Heat ${c.heat >= 1.3 ? 'tough' : c.heat >= 1 ? 'okay' : 'fragile'}</span></div>`;
-    } else if (mode.t === 'sys') {
-      const s = G.SY[mode.k];
-      const p = s.power[0];
-      h = `<b>${esc(s.name)}</b><p>${esc(s.blurb)}</p><div class="chips"><span>${p > 0 ? `Makes ${p} power` : p < 0 ? `Uses ${-p} power` : 'No power needed'}</span>${s.radius[0] ? `<span>Reach ${s.radius[0]} tile${s.radius[0] > 1 ? 's' : ''}</span>` : ''}<span>Upgradable to level 3</span></div>`;
-    } else h = `<b>Clear rubble</b><p>Sweep away broken coral rubble so new corals can settle. Costs 8 shells per tile.</p>`;
-    el.innerHTML = h + `<button class="x" data-act="cancel" aria-label="Stop placing">Done</button>`;
+  // explanation shown inside the expanded tray card (no separate popup)
+  function explain(it) {
+    if (it.t === 'coral') {
+      const c = G.CO[it.k];
+      return `<p>${esc(c.blurb)}</p><div class="chips"><span>${zoneShort(c.zone)}</span><span>Grows ~${fmt(c.time * 2)}</span><span>Harvest ${ICON.shell}${c.value}</span><span>Heat ${c.heat >= 1.3 ? 'tough' : c.heat >= 1 ? 'okay' : 'fragile'}</span></div><small class="use">Tap sandy tiles to plant. Tap Done when finished.</small>`;
+    }
+    if (it.t === 'sys') {
+      const s = G.SY[it.k], p = s.power[0];
+      return `<p>${esc(s.blurb)}</p><div class="chips"><span>${p > 0 ? `Makes ${p} power` : p < 0 ? `Uses ${-p} power` : 'No power needed'}</span>${s.radius[0] ? `<span>Reach ${s.radius[0]} tile${s.radius[0] > 1 ? 's' : ''}</span>` : ''}<span>Upgrades to level 3</span></div><small class="use">Tap an empty sandy tile to build it.</small>`;
+    }
+    return `<p>Sweep away broken coral rubble so new corals can settle.</p><small class="use">Tap grey rubble tiles to clear them.</small>`;
   }
+  function info() { $('info').hidden = true; }
   // collapse the bottom build tray down to a single button
   function applyTray() {
     const min = !!G.S.trayMin;
@@ -208,7 +213,7 @@
     if (t.c && t.c.st === 2 && !t.c.bl && (!mode || mode.t === 'coral')) { G.harvest(i); return refreshAfter(); }
     if (mode) {
       if (mode.t === 'coral') G.plant(i, mode.k);
-      else if (mode.t === 'sys') { if (G.build(i, mode.k)) { setMode(null); select(i); } }
+      else if (mode.t === 'sys') { if (G.build(i, mode.k)) setMode(null); }
       else if (mode.t === 'clear') G.clear(i);
       return refreshAfter();
     }
@@ -278,6 +283,10 @@
     $('hbar').style.width = h + '%';
     $('stagename').textContent = CC.STAGES[st][1];
     $('r-health').dataset.stage = st;
+    // celebrate reaching a new reef stage (the stage name is hidden on small phones)
+    if (lastStage >= 0 && st > lastStage) { toast(`<b>Reef stage: ${CC.STAGES[st][1]}!</b> Reef health reached ${CC.STAGES[st][0]}.`, 'win', 4500); SND.good(); }
+    lastStage = st;
+    $('r-health').title = `Reef health ${h} · ${CC.STAGES[st][1]}`;
     const sensed = G.hasSensor();
     $('r-water').hidden = !sensed;
     if (sensed) {
@@ -299,18 +308,24 @@
     afford();
     const hb = Math.round($('hud').getBoundingClientRect().bottom + 10) + 'px';
     if (document.body.style.getPropertyValue('--hud-b') !== hb) document.body.style.setProperty('--hud-b', hb);
-    const mob = matchMedia('(max-width: 860px)').matches;
-    const tt = mob && !G.S.misMin ? Math.round($('mission').getBoundingClientRect().bottom + 10) + 'px' : hb;
-    if (document.body.style.getPropertyValue('--toast-t') !== tt) document.body.style.setProperty('--toast-t', tt);
+    // phone buttons sit just above the tray, beside the message stack
+    const tr = Math.round(innerHeight - Math.min($('tray').getBoundingClientRect().top, $('info').hidden ? 1e9 : $('info').getBoundingClientRect().top) + 10) + 'px';
+    if (document.body.style.getPropertyValue('--tray-h') !== tr) document.body.style.setProperty('--tray-h', tr);
     const db = Math.round(innerHeight - $('dock').getBoundingClientRect().top + 10) + 'px';
     if (document.body.style.getPropertyValue('--dock-h') !== db) document.body.style.setProperty('--dock-h', db);
     if (sel >= 0) renderInspector();
   }
+  const hideBtn = `<button class="mhide" data-act="mis-hide" aria-label="Hide missions" title="Hide (M)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>`;
   function renderMission() {
     const S = G.S, pr = G.progress(), el = $('mission');
     let h;
-    if (!pr) h = `<div class="mh"><span>All ${CC.MISSIONS.length} missions done</span><span class="more" aria-hidden="true"></span><button class="mhide" data-act="mis-hide" aria-label="Hide missions" title="Hide (M)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button></div><h2>Reef restored!</h2><p>You brought this reef back to life. Keep growing, harvesting and decorating your paradise.</p><div class="stats"><span>${S.stats.planted} planted</span><span>${S.stats.harvested} frags</span><span>${S.stats.starfish} starfish</span></div>`;
-    else h = `<div class="mh"><span>Mission ${S.done + 1} of ${CC.MISSIONS.length}<span class="cnt"> · ${Math.floor(pr.c)}/${pr.n}</span></span><span class="rw">${ICON.shell}${pr.m.reward}</span><span class="more" aria-hidden="true"></span><button class="mhide" data-act="mis-hide" aria-label="Hide missions" title="Hide (M)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button></div><h2>${esc(pr.m.title)}</h2><p>${esc(pr.m.text)}</p>${bar(pr.c / pr.n * 100, 'grow')}<small class="pc">${Math.floor(pr.c)} / ${pr.n}</small>`;
+    if (!pr) h = `<div class="mh"><span>All ${CC.MISSIONS.length} missions done</span><span class="more" aria-hidden="true"></span>${hideBtn}</div><h2>Reef restored!</h2><p>You brought this reef back to life. Keep growing, harvesting and decorating your paradise.</p><div class="stats"><span>${S.stats.planted} planted</span><span>${S.stats.harvested} frags</span><span>${S.stats.starfish} starfish</span></div>`;
+    else if (G.breakLeft() > 0) {
+      // quiet pause: keep showing the finished mission as complete until the next one begins
+      const pm = CC.MISSIONS[S.done - 1];
+      h = `<div class="mh"><span>Mission ${S.done} of ${CC.MISSIONS.length}<span class="cnt"> · done</span></span><span class="tag good rw">Complete</span><span class="more" aria-hidden="true"></span>${hideBtn}</div><h2>${esc(pm.title)}</h2><p>${esc(pm.text)}</p>${bar(100, 'grow')}<small class="pc">Done!</small>`;
+    }
+    else h = `<div class="mh"><span>Mission ${S.done + 1} of ${CC.MISSIONS.length}<span class="cnt"> · ${Math.floor(pr.c)}/${pr.n}</span></span><span class="rw">${ICON.shell}${pr.m.reward}</span><span class="more" aria-hidden="true"></span>${hideBtn}</div><h2>${esc(pr.m.title)}</h2><p>${esc(pr.m.text)}</p>${bar(pr.c / pr.n * 100, 'grow')}<small class="pc">${Math.floor(pr.c)} / ${pr.n}</small>`;
     h += `<div class="ladder" aria-label="Missions">${CC.MISSIONS.map((m, k) => `<i class="${k < S.done ? 'done' : k === S.done ? 'cur' : ''}" title="${esc(m.title)}"></i>`).join('')}</div>`;
     if (el.dataset.h !== h) { el.innerHTML = h; el.dataset.h = h; }
     el.setAttribute('aria-expanded', el.classList.contains('open'));
@@ -346,8 +361,11 @@
     const d = document.createElement('div');
     d.className = 'toast ' + kind;
     d.innerHTML = text;
-    $('toasts').prepend(d);
-    while ($('toasts').children.length > 4) $('toasts').lastChild.remove();
+    // messages stack above the build menu, newest nearest to it
+    $('toasts').append(d);
+    const max = matchMedia('(max-width: 860px)').matches ? 2 : 3;
+    while ($('toasts').children.length > max) $('toasts').firstChild.remove();
+    hudT = 1;
     setTimeout(() => { d.classList.add('out'); setTimeout(() => d.remove(), 400); }, ms);
   }
   UI.toast = toast;
@@ -373,7 +391,7 @@
       case 'clear': SND.build(); W.burst(...at(d.i, 0.1), '#d9d2c3', 18, 1.5, 1); break;
       case 'scrub': if (!d.auto) SND.coin(); W.burst(...at(d.i, 0.15), '#8bd450', 14, 1.2, 1); break;
       case 'collect': SND.coin(); floater(`+${d.v} ${ICON.shell}`, W.tilePoint(d.i, 0.5), 'gain'); W.burst(...at(d.i, 0.2), '#ffffff', 14, 1.2, 1.4); break;
-      case 'build': case 'upgrade': SND.build(); W.burst(...at(d.i, 0.3), '#7df9ff', 24, 1.6, 1.6); if (e === 'upgrade') toast(`${esc(G.SY[d.k].name)} upgraded to level ${d.lv}`, 'good', 2200); break;
+      case 'build': case 'upgrade': SND.build(); W.burst(...at(d.i, 0.3), '#7df9ff', 24, 1.6, 1.6); if (e === 'build') floater('Built!', W.tilePoint(d.i, 1.1), 'gain'); if (e === 'upgrade') toast(`${esc(G.SY[d.k].name)} upgraded to level ${d.lv}`, 'good', 2200); break;
       case 'removed': SND.coin(); if (d.v) floater(`+${d.v} ${ICON.shell}`, W.tilePoint(d.i, 0.5), 'gain'); closeInspector(); break;
       case 'star': SND.coin(); floater(`+${d.v} ${ICON.shell}`, W.toScreen(d.x, 0.8, d.z), 'gain'); break;
       case 'zap': SND.zap(); W.zap(d.i, d.x, d.z); break;
@@ -386,6 +404,11 @@
       case 'spawnBurst': W.burst(...at(d.i, 0.5), '#ffb3d9', 24, 0.6, 2.5); break;
       case 'drift': W.drift(d.c, d.n); break;
       case 'fail': SND.bad(); toast(esc(d), 'bad', 6000); break;
+      case 'missionStart':
+        SND.good();
+        if (G.S.misMin) toast(`<b>New mission:</b> ${esc(d.m.title)}`, 'good', 4000);
+        flashMission(true);
+        break;
       case 'mission': {
         SND.mission();
         const last = d.idx === CC.MISSIONS.length - 1;
@@ -393,7 +416,6 @@
         W.burst(0, 3, 0, '#ffe066', 60, 4, 2);
         W.burst(0, 3, 0, '#ff8fc7', 40, 4, 2);
         $('mission').classList.remove('pop'); void $('mission').offsetWidth; $('mission').classList.add('pop');
-        if (!last) setTimeout(() => flashMission(true), 700);
         renderTray(); applyMis();
         if (last) setTimeout(() => showModal('final'), 900);
         break;
@@ -471,6 +493,7 @@
       const b = e.target.closest('[data-act]');
       if (b) { act(b.dataset.act, b); return; }
       const card = e.target.closest('.card');
+      if (card && card.classList.contains('wide')) return;
       if (card) {
         unlockAudio();
         const it = items().find(x => x.t === card.dataset.t && x.k === card.dataset.k);

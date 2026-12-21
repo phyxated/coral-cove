@@ -57,12 +57,12 @@ button:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
 #mission .rw { margin-left: auto; }
 .mhide { flex: none; width: 30px; height: 30px; border: 0; border-radius: 50%; background: rgba(15, 59, 76, .08); display: grid; place-items: center; padding: 0; margin-right: -4px; }
 .mhide svg { width: 14px; height: 14px; }
-#misbtn { position: fixed; top: 12px; right: 12px; z-index: 6; }
+#misbtn { position: relative; }
 #misbtn svg { width: 24px; height: 24px; }
 #misbtn .badge { position: absolute; top: -5px; right: -5px; min-width: 22px; height: 22px; border-radius: 99px; background: var(--sun); color: var(--ink); font-size: 13px; font-weight: 700; display: grid; place-items: center; padding: 0 6px; box-shadow: 0 2px 0 rgba(8, 50, 66, .2); }
 #misbtn.new { animation: glow 1.1s ease-in-out infinite; }
 #misbtn.new .badge { background: var(--coral); color: #fff; }
-body.mis-min #hud { padding-right: 64px; }
+body.mis-min #hud { padding-right: 0; }
 #mission:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
 @keyframes pop { 30% { transform: scale(1.06) rotate(-1deg); } }
 #mission .mh { display: flex; justify-content: space-between; font-size: 13px; color: var(--ink2); font-weight: 500; }
@@ -91,7 +91,8 @@ body.mis-min #hud { padding-right: 64px; }
 .ev.now.bad { background: #fff0ec; }
 .ev.now.good { background: #eafff4; }
 .ev small { display: block; color: var(--ink2); font-size: 13px; }
-#toasts { position: fixed; left: 12px; top: var(--toast-t, 70px); display: grid; gap: 8px; z-index: 7; width: min(330px, calc(100% - 24px)); pointer-events: none; }
+#toasts { display: grid; gap: 6px; pointer-events: none; width: min(440px, 100%); justify-self: center; }
+#toasts:empty { display: none; }
 .toast { background: var(--panel); border-radius: 14px; padding: 10px 14px; box-shadow: var(--shadow); font-size: 15px; animation: tin .35s cubic-bezier(.3, 1.5, .5, 1); transition: opacity .4s, transform .4s; }
 .toast b { display: block; }
 .toast small { display: block; margin-top: 2px; color: var(--good); font-weight: 600; }
@@ -99,8 +100,8 @@ body.mis-min #hud { padding-right: 64px; }
 .toast.bad { border-left: 6px solid var(--bad); }
 .toast.warn { border-left: 6px solid var(--sun); }
 .toast.win { background: linear-gradient(120deg, #fff7d1, #ffe4ef); border-left: 6px solid #ffb703; font-size: 16px; }
-.toast.out { opacity: 0; transform: translateX(-20px); }
-@keyframes tin { from { opacity: 0; transform: translateY(-10px) scale(.95); } }
+.toast.out { opacity: 0; transform: translateY(10px); }
+@keyframes tin { from { opacity: 0; transform: translateY(12px) scale(.95); } }
 #floats { position: fixed; inset: 0; pointer-events: none; z-index: 3; }
 .float { position: absolute; transform: translate(-50%, -50%); font-weight: 700; font-size: 22px; color: #fff; text-shadow: 0 2px 0 rgba(8, 50, 66, .5), 0 0 8px rgba(8, 50, 66, .4); animation: rise 1.3s ease-out forwards; white-space: nowrap; }
 .float.gain { color: #fff3a6; }
@@ -121,6 +122,8 @@ body.mis-min #hud { padding-right: 64px; }
 #tabs button[aria-selected="true"] { background: #fff; box-shadow: 0 2px 0 rgba(8, 50, 66, .15); }
 #sv { border: 2px solid var(--sea); background: #fff; border-radius: 99px; padding: 6px 14px; font-weight: 600; font-size: 15px; min-height: 40px; color: #0b7d71; }
 #sv[aria-pressed="true"] { background: var(--sea); color: #fff; }
+#sv { display: flex; align-items: center; gap: 6px; }
+#sv svg { width: 20px; height: 20px; flex: none; }
 #cards { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: thin; padding: 2px 2px 4px; }
 .card { flex: none; width: 106px; border: 2px solid transparent; background: #fff; border-radius: 16px; padding: 6px 6px 8px; display: grid; justify-items: center; gap: 1px; box-shadow: 0 3px 0 rgba(8, 50, 66, .12); transition: transform .12s; text-align: center; position: relative; }
 .card:hover { transform: translateY(-3px); }
@@ -135,6 +138,16 @@ body.mis-min #hud { padding-right: 64px; }
 .card.locked .thumb img { filter: grayscale(1) brightness(1.2); }
 .card .lk { position: absolute; inset: 0; display: grid; place-items: center; }
 .card .lk svg { width: 26px; height: 26px; }
+/* selected item expands in place to explain itself */
+.card.wide { width: min(360px, calc(100vw - 64px)); justify-items: stretch; text-align: start; gap: 4px; padding: 8px 10px 10px; transform: none; cursor: default; align-content: start; }
+.card.wide .wh { display: flex; align-items: center; gap: 8px; }
+.card.wide .thumb, .card.wide .thumb img { width: 44px; height: 44px; flex: none; border-radius: 10px; }
+.card.wide .wt { display: grid; flex: 1; }
+.card.wide .nm { margin: 0; font-size: 16px; }
+.card.wide .x { border: 0; background: var(--coral); color: #fff; border-radius: 99px; padding: 6px 14px; font-weight: 600; min-height: 38px; flex: none; box-shadow: 0 2px 0 #c9483f; }
+.card.wide p { margin: 0; font-size: 13.5px; line-height: 1.3; color: var(--ink2); }
+.card.wide .chips span { font-size: 12px; padding: 1px 7px; }
+.card.wide .use { font-size: 12.5px; color: #b5473f; font-weight: 600; }
 #info { background: var(--panel); border-radius: var(--r); box-shadow: var(--shadow); padding: 10px 14px; position: relative; max-width: 560px; justify-self: center; padding-right: 86px; }
 #info b { font-size: 17px; }
 #info p { margin: 2px 0 6px; font-size: 14px; color: var(--ink2); }
@@ -202,9 +215,21 @@ body.mis-min #hud { padding-right: 64px; }
 #err { position: fixed; left: 12px; bottom: 12px; z-index: 30; background: #fff0ec; color: var(--bad); padding: 10px 14px; border-radius: 12px; max-width: 520px; }
 
 @media (max-width: 860px) {
-  #hud { padding-right: 0; }
-  body.mis-min #hud { padding-right: 60px; }
-  .hbtns { position: fixed; right: 12px; bottom: var(--dock-h, 200px); flex-direction: column; margin: 0; }
+  /* one row across the top; scrolls sideways if a screen is too narrow */
+  #hud { padding-right: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; pointer-events: auto; top: 8px; padding-bottom: 10px; margin-bottom: -10px; }
+  #hud::-webkit-scrollbar { display: none; }
+  #hud .pill { flex: none; }
+  body.mis-min #hud { padding-right: 0; }
+  .hbtns { position: fixed; right: 12px; bottom: var(--tray-h, 200px); flex-direction: column; margin: 0; }
+  #sv { padding: 0; width: 44px; justify-content: center; }
+  #sv .svl, #traytog .tl { display: none; }
+  #dock.min #traytog .tl { display: inline; }
+  .trow { gap: 6px; }
+  #tabs button { padding: 6px 12px; }
+  #toasts, #banner { width: auto; justify-self: stretch; margin-right: 54px; }
+  .toast { padding: 8px 12px; font-size: 14px; }
+  .toast b { display: inline; margin-right: 4px; }
+  .ev { padding: 6px 12px; font-size: 14px; }
   .round { width: 42px; height: 42px; font-size: 18px; }
   #misbtn { width: 44px; height: 44px; }
   #mission { top: var(--hud-b, 66px); left: 12px; right: 12px; width: auto; padding: 8px 14px 10px; cursor: pointer; }
@@ -220,7 +245,15 @@ body.mis-min #hud { padding-right: 64px; }
   #insp { left: 12px; right: 66px; width: auto; max-height: 45vh; }
 }
 @media (max-width: 520px) {
-  .pill { font-size: 16px; padding: 4px 10px 4px 6px; min-height: 40px; }
+  .pill { font-size: 14px; padding: 3px 9px 3px 6px; min-height: 36px; gap: 3px; }
+  .pill .ic { width: 18px; height: 18px; background: none; }
+  .pill .ic svg { width: 18px; height: 18px; }
+  .pill.health { padding-left: 9px; gap: 5px; }
+  .hb { width: 40px; height: 10px; }
+  .pill em { display: none; }
+  .water { gap: 6px; font-size: 13px; }
+  .water > span { gap: 2px; }
+  #hud { gap: 5px; left: 8px; right: 8px; }
   .card { width: 92px; }
   .card .thumb, .card .thumb img { width: 54px; height: 54px; }
   #tabs button { padding: 6px 11px; font-size: 14px; }
